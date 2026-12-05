@@ -1,0 +1,263 @@
+<!doctype html
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153b63">
+<title>حساباتي (أشرف أبوصفية)</title>
+<style>>
+:root{--navy:#153b63;--blue:#2674ae;--bg:#f3f6fa;--line:#dce4ed;--ink:#172536;--muted:#64748b;--green:#16845b;--red:#b43d45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:var(--navy);color:white;padding:20px 16px 18px;box-shadow:0 3px 12px #102b481c}
+header h1{margin:0;font-size:23px}header p{margin:7px 0 0;color:#d8e7f5;font-size:13px}
+main{max-width:900px;margin:auto;padding:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+button,.btn{border:0;border-radius:10px;padding:11px 13px;font:inherit;cursor:pointer;background:var(--blue);color:white}
+nav button{background:white;color:var(--navy);border:1px solid var(--line);font-size:13px}
+nav button.active{background:var(--navy);color:white}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #17324d08}
+h2{font-size:18px;margin:0 0 13px}.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:13px}.stat b{display:block;font-size:20px;margin-top:5px}
+label{display:block;font-size:13px;margin:10px 0 5px;color:#9e1ec1}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit;font-size:14px;color:var(--ink)}
+textarea{min-height:72px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.secondary{background:#e8eef5;color:var(--navy)}.danger{background:#a83b43}.success{background:var(--green)}
+.item{padding:12px 0;border-bottom:1px solid #edf1f5}.item:last-child{border:0}
+.itemtop{display:flex;justify-content:space-between;gap:10px;align-items:center}.item strong{font-size:15px}
+.pill{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;background:#e8f2fb;color:#205d8d}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}th{background:#f1f5f9}
+.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:22px 8px}
+.balance{font-size:22px;font-weight:bold;color:var(--navy)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(max-width:480px){nav{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+@media print{body{background:white}header,nav,.no-print,footer{display:none!important}main{padding:0;max-width:none}.panel,.card{box-shadow:none;border:0}.print-area{display:block!important}}
+</style>
+<link rel="manifest" href="./manifest.json">
+
+<meta name="theme-color" content="#153b63">
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .catch(error => console.log(error));
+  });
+}
+</script>
+</head>
+<body>
+<header><h1>حساباتي</h1><p>أشرف أبوصفية · إدارةحساباتي(أشرف أبوصفيه)حسابات العملاء والموردين · جنيه مصري</p></header>
+<main>
+<div class="stats">
+ <div class="stat"><span class="muted">عدد الحسابات</span><b id="count">0</b></div>
+ <div class="stat"><span class="muted">صافي الأرصدة (مدين − دائن)</span><b id="net">0.00 ج.م</b></div>
+</div>
+<nav class="no-print">
+<button class="active" data-tab="accounts">الحسابات</button><button data-tab="addaccount">إضافة حساب</button>
+<button data-tab="movement">حركة مالية</button><button data-tab="statement">كشف حساب</button>
+<button data-tab="backup">نسخ احتياطي</button>
+</nav>
+<section id="accounts" class="panel">
+<h2>الحسابات</h2><input id="search" placeholder="ابحث باسم العميل أو المورد..." class="no-print">
+<div id="accountList"></div>
+</section>
+<section id="addaccount" class="panel hidden">
+<h2>إضافة حساب جديد</h2>
+<label>نوع الحساب</label><select id="accType"><option value="عميل">عميل</option><option value="مورد">مورد</option></select>
+<label>اسم العميل / المورد</label><input id="accName" placeholder="اكتب الاسم">
+<label>رقم الهاتف (اختياري)</label><input id="accPhone" inputmode="tel" placeholder="رقم الهاتف">
+<label>رصيد افتتاحي (اختياري)</label><input id="opening" type="number" step="0.01" value="0">
+<label>طبيعة الرصيد الافتتاحي</label><select id="openingSide"><option value="مدين">مدين</option><option value="دائن">دائن</option></select>
+<div class="actions"><button id="saveAccount">حفظ الحساب</button></div>
+</section>
+<section id="movement" class="panel hidden">
+<h2>تسجيل حركة مالية</h2>
+<label>الحساب</label><select id="moveAccount"></select>
+<div class="row"><div><label>نوع الحركة</label><select id="moveSide"><option value="مدين">مدين</option><option value="دائن">دائن</option></select></div>
+<div><label>المبلغ (ج.م)</label><input id="moveAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div></div>
+<div class="row"><div><label>التاريخ</label><input id="moveDate" type="date"></div><div><label>رقم الإيصال (اختياري)</label><input id="receiptNo" placeholder="رقم الإيصال"></div></div>
+<label>البيان</label><textarea id="moveNote" placeholder="شرح مختصر للحركة"></textarea>
+<div class="actions"><button id="saveMove">حفظ الحركة</button></div>
+<p class="muted">مدين ودائن هنا تسميات محاسبية؛ اختر الجهة وفق طبيعة حسابك واتفاقك مع العميل.</p>
+</section>
+<section id="statement" class="panel hidden">
+<h2>كشف حساب</h2><label>اختر الحساب</label><select id="statementAccount"></select>
+<div id="statementBody"><div class="empty">اختر حساباً لعرض كشفه.</div></div>
+<div class="actions no-print"><button id="printStatement" class="success">طباعة كشف الحساب</button></div>
+</section>
+<section id="backup" class="panel hidden">
+<h2>النسخ الاحتياطي والاستعادة</h2>
+<p class="muted">بياناتك محفوظة محلياً في مساحة تخزين المتصفح على هذا الهاتف. صدّر نسخة احتياطية بانتظام واحفظها في مكان آمن.</p>
+<div class="actions"><button id="export" class="success">تصدير نسخة احتياطية</button><button id="importBtn" class="secondary">استعادة نسخة</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+<p class="muted">لا تحذف بيانات المتصفح أو التطبيق قبل تصدير نسخة احتياطية.</p>
+</section>
+<footer>حساباتي (أشرف أبوصفية) · نسخة أولية محلية</footer>
+</main>
+<script>
+const KEY='hesabaty_ashraf_v1';
+let db={accounts:[],moves:[]};
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+const $=id=>document.getElementById(id);
+const money=n=>(Number(n)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function balance(a){let d=Number(a.openingSide==='مدين'?a.opening:0),c=Number(a.openingSide==='دائن'?a.opening:0);db.moves.filter(m=>m.accountId===a.id).forEach(m=>{if(m.side==='مدين')d+=+m.amount;else c+=+m.amount});return {d,c,net:d-c}}
+function render(){
+ $('count').textContent=db.accounts.length;
+ $('net').textContent=money(db.accounts.reduce((s,a)=>s+balance(a).net,0));
+ const q=($('search')?.value||'').trim().toLowerCase();
+ const list=db.accounts.filter(a=>(a.name+' '+a.phone).toLowerCase().includes(q));
+ $('accountList').innerHTML=list.length?list.map(a=>{let b=balance(a);return `<div class="item"><div class="itemtop"><div><strong>${esc(a.name)}</strong><div class="muted">${esc(a.type)} · ${esc(a.phone||'بدون هاتف')}</div></div><div style="text-align:left"><span class="pill">${b.net>=0?'مدين':'دائن'}</span><div class="balance">${money(Math.abs(b.net))}</div></div></div><div class="actions no-print"><button class="secondary" onclick="openStatement('${a.id}')">كشف الحساب</button><button onclick="quickMove('${a.id}')">إضافة حركة</button><button class="danger" onclick="deleteAccount('${a.id}')">حذف</button></div></div>`}).join(''):'<div class="empty">لا توجد حسابات بعد. أضف أول حساب للبدء.</div>';
+ const opts=db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)} (${esc(a.type)})</option>`).join('');
+ $('moveAccount').innerHTML=opts;$('statementAccount').innerHTML=opts;
+ if(db.accounts.length&&$('statementAccount').value)showStatement($('statementAccount').value);
+}
+function tab(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='statement'&&$('statementAccount').value)showStatement($('statementAccount').value)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('saveAccount').onclick=()=>{let name=$('accName').value.trim(),opening=Number($('opening').value||0);if(!name)return alert('اكتب اسم العميل أو المورد');if(opening<0)return alert('الرصيد الافتتاحي لا يمكن أن يكون سالباً');db.accounts.push({id:crypto.randomUUID(),type:$('accType').value,name,phone:$('accPhone').value.trim(),opening,openingSide:$('openingSide').value});$('accName').value='';$('accPhone').value='';$('opening').value='0';save();tab('accounts')};
+$('saveMove').onclick=()=>{let accountId=$('moveAccount').value,amount=Number($('moveAmount').value);if(!accountId)return alert('أضف حساباً أولاً');if(!(amount>0))return alert('أدخل مبلغاً صحيحاً أكبر من صفر');db.moves.push({id:crypto.randomUUID(),accountId,side:$('moveSide').value,amount,date:$('moveDate').value||new Date().toISOString().slice(0,10),receipt:$('receiptNo').value.trim(),note:$('moveNote').value.trim()});$('moveAmount').value='';$('receiptNo').value='';$('moveNote').value='';save();tab('accounts')};
+$('search').oninput=render;$('statementAccount').onchange=e=>showStatement(e.target.value);
+function openStatement(id){$('statementAccount').value=id;tab('statement');showStatement(id)}
+function quickMove(id){$('moveAccount').value=id;tab('movement')}
+function deleteAccount(id){if(!confirm('سيتم حذف الحساب وكل حركاته. هل أنت متأكد؟'))return;db.accounts=db.accounts.filter(a=>a.id!==id);db.moves=db.moves.filter(m=>m.accountId!==id);save()}
+function showStatement(id){
+ let a=db.accounts.find(x=>x.id===id);if(!a){$('statementBody').innerHTML='<div class="empty">اختر حساباً.</div>';return}
+ let b=balance(a),moves=db.moves.filter(m=>m.accountId===id).sort((x,y)=>x.date.localeCompare(y.date));
+ let run=Number(a.opening)*(a.openingSide==='مدين'?1:-1);
+ let rows=moves.map(m=>{run+=(m.side==='مدين'?1:-1)*Number(m.amount);return `<tr><td>${esc(m.date)}</td><td>${esc(m.note||'—')} ${m.receipt?' · إيصال '+esc(m.receipt):''}</td><td>${m.side==='مدين'?money(m.amount):'—'}</td><td>${m.side==='دائن'?money(m.amount):'—'}</td><td>${money(Math.abs(run))} ${run>=0?'مدين':'دائن'}</td></tr>`}).join('');
+ $('statementBody').innerHTML=`<div class="print-area"><h3>${esc(a.name)} <small>(${esc(a.type)})</small></h3><p class="muted">هاتف: ${esc(a.phone||'—')} · تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</p><div class="stats"><div class="stat"><span class="muted">إجمالي المدين</span><b>${money(b.d)}</b></div><div class="stat"><span class="muted">إجمالي الدائن</span><b>${money(b.c)}</b></div></div><p>الرصيد النهائي: <strong>${money(Math.abs(b.net))} ${b.net>=0?'مدين':'دائن'}</strong></p><table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="5">لا توجد حركات مسجلة</td></tr>'}</tbody></table><p class="muted">حساباتي (أشرف أبوصفية)</p></div>`;
+}
+$('printStatement').onclick=()=>{if(!$('statementAccount').value)return alert('اختر حساباً أولاً');window.print()};
+$('moveDate').value=new Date().toISOString().slice(0,10);
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({...db,exportedAt:new Date().toISOString(),app:'حساباتي - أشرف أبوصفية'},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hesabaty-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.accounts)||!Array.isArray(x.moves))throw Error();if(!confirm('ستُستبدل البيانات الحالية بمحتوى النسخة الاحتياطية. متابعة؟'))return;db={accounts:x.accounts,moves:x.moves};save();alert('تمت استعادة النسخة الاحتياطية')}catch(err){alert('ملف النسخة الاحتياطية غير صالح')}e.target.value=''};
+render();
+</script></body></html><html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4094ec">
+<titleحساباتي (أشرف أبوصفيه)
+<style>
+:root{--navy:#153b63;--blue:#2674ae;--bg:#f3f6fa;--line:#dce4ed;--ink:#172536;--muted:#64748b;--green:#16845b;--red:#b43d45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:var(--navy);color:white;padding:20px 16px 18px;box-shadow:0 3px 12px #102b481c}
+header h1{margin:0;font-size:23px}header p{margin:7px 0 0;color:#d8e7f5;font-size:13px}
+main{max-width:900px;margin:auto;padding:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+button,.btn{border:0;border-radius:10px;padding:11px 13px;font:inherit;cursor:pointer;background:var(--blue);color:white}
+nav button{background:hwb(0 100% 0%);color:var(--navy);border:1px solid var(--line);font-size:13px}
+nav button.active{background:var(--navy);color:white}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #17324d08}
+h2{font-size:18px;margin:0 0 13px}.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:13px}.stat b{display:block;font-size:20px;margin-top:5px}
+label{display:block;font-size:13px;margin:10px 0 5px;color:#334155}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit;font-size:14px;color:var(--ink)}
+textarea{min-height:72px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.secondary{background:#e8eef5;color:var(--navy)}.danger{background:#a83b43}.success{background:var(--green)}
+.item{padding:12px 0;border-bottom:1px solid #edf1f5}.item:last-child{border:0}
+.itemtop{display:flex;justify-content:space-between;gap:10px;align-items:center}.item strong{font-size:15px}
+.pill{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;background:#e8f2fb;color:#205d8d}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}th{background:#f1f5f9}
+.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:22px 8px}
+.balance{font-size:22px;font-weight:bold;color:var(--navy)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(max-width:480px){nav{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+@media print{body{background:white}header,nav,.no-print,footer{display:none!important}main{padding:0;max-width:none}.panel,.card{box-shadow:none;border:0}.print-area{display:block!important}}
+</style></head>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js');
+  });
+}
+</script><body>
+<header><h1>حساباتي</h1><p>أشرف أبوصفية · إدارة حسابات العملاء والموردين · جنيه مصري</p></header>
+<main>
+<div class="stats">
+ <div class="stat"><span class="muted">عدد الحسابات</span><b id="count">0</b></div>
+ <div class="stat"><span class="muted">صافي الأرصدة (مدين − دائن)</span><b id="net">0.00 ج.م</b></div>
+</div>
+<nav class="no-print">
+<button class="active" data-tab="accounts">الحسابات</button><button data-tab="addaccount">إضافة حساب</button>
+<button data-tab="movement">حركة مالية</button><button data-tab="statement">كشف حساب</button>
+<button data-tab="backup">نسخ احتياطي</button>
+</nav>
+<section id="accounts" class="panel">
+<h2>الحسابات</h2><input id="search" placeholder="ابحث باسم العميل أو المورد..." class="no-print">
+<div id="accountList"></div>
+</section>
+<section id="addaccount" class="panel hidden">
+<h2>إضافة حساب جديد</h2>
+<label>نوع الحساب</label><select id="accType"><option value="عميل">عميل</option><option value="مورد">مورد</option></select>
+<label>اسم العميل / المورد</label><input id="accName" placeholder="اكتب الاسم">
+<label>رقم الهاتف (اختياري)</label><input id="accPhone" inputmode="tel" placeholder="رقم الهاتف">
+<label>رصيد افتتاحي (اختياري)</label><input id="opening" type="number" step="0.01" value="0">
+<label>طبيعة الرصيد الافتتاحي</label><select id="openingSide"><option value="مدين">مدين</option><option value="دائن">دائن</option></select>
+<div class="actions"><button id="saveAccount">حفظ الحساب</button></div>
+</section>
+<section id="movement" class="panel hidden">
+<h2>تسجيل حركة مالية</h2>
+<label>الحساب</label><select id="moveAccount"></select>
+<div class="row"><div><label>نوع الحركة</label><select id="moveSide"><option value="مدين">مدين</option><option value="دائن">دائن</option></select></div>
+<div><label>المبلغ (ج.م)</label><input id="moveAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div></div>
+<div class="row"><div><label>التاريخ</label><input id="moveDate" type="date"></div><div><label>رقم الإيصال (اختياري)</label><input id="receiptNo" placeholder="رقم الإيصال"></div></div>
+<label>البيان</label><textarea id="moveNote" placeholder="شرح مختصر للحركة"></textarea>
+<div class="actions"><button id="saveMove">حفظ الحركة</button></div>
+<p class="muted">مدين ودائن هنا تسميات محاسبية؛ اختر الجهة وفق طبيعة حسابك واتفاقك مع العميل.</p>
+</section>
+<section id="statement" class="panel hidden">
+<h2>كشف حساب</h2><label>اختر الحساب</label><select id="statementAccount"></select>
+<div id="statementBody"><div class="empty">اختر حساباً لعرض كشفه.</div></div>
+<div class="actions no-print"><button id="printStatement" class="success">طباعة كشف الحساب</button></div>
+</section>
+<section id="backup" class="panel hidden">
+<h2>النسخ الاحتياطي والاستعادة</h2>
+<p class="muted">بياناتك محفوظة محلياً في مساحة تخزين المتصفح على هذا الهاتف. صدّر نسخة احتياطية بانتظام واحفظها في مكان آمن.</p>
+<div class="actions"><button id="export" class="success">تصدير نسخة احتياطية</button><button id="importBtn" class="secondary">استعادة نسخة</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+<p class="muted">لا تحذف بيانات المتصفح أو التطبيق قبل تصدير نسخة احتياطية.</p>
+</section>
+<footer>حساباتي (محمد احمد عبد القادر) · نسخة أولية محلية</footer>
+</main>
+<script>
+const KEY='hesabaty_ashraf_v1';
+let db={accounts:[],moves:[]};
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+const $=id=>document.getElementById(id);
+const money=n=>(Number(n)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function balance(a){let d=Number(a.openingSide==='مدين'?a.opening:0),c=Number(a.openingSide==='دائن'?a.opening:0);db.moves.filter(m=>m.accountId===a.id).forEach(m=>{if(m.side==='مدين')d+=+m.amount;else c+=+m.amount});return {d,c,net:d-c}}
+function render(){
+ $('count').textContent=db.accounts.length;
+ $('net').textContent=money(db.accounts.reduce((s,a)=>s+balance(a).net,0));
+ const q=($('search')?.value||'').trim().toLowerCase();
+ const list=db.accounts.filter(a=>(a.name+' '+a.phone).toLowerCase().includes(q));
+ $('accountList').innerHTML=list.length?list.map(a=>{let b=balance(a);return `<div class="item"><div class="itemtop"><div><strong>${esc(a.name)}</strong><div class="muted">${esc(a.type)} · ${esc(a.phone||'بدون هاتف')}</div></div><div style="text-align:left"><span class="pill">${b.net>=0?'مدين':'دائن'}</span><div class="balance">${money(Math.abs(b.net))}</div></div></div><div class="actions no-print"><button class="secondary" onclick="openStatement('${a.id}')">كشف الحساب</button><button onclick="quickMove('${a.id}')">إضافة حركة</button><button class="danger" onclick="deleteAccount('${a.id}')">حذف</button></div></div>`}).join(''):'<div class="empty">لا توجد حسابات بعد. أضف أول حساب للبدء.</div>';
+ const opts=db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)} (${esc(a.type)})</option>`).join('');
+ $('moveAccount').innerHTML=opts;$('statementAccount').innerHTML=opts;
+ if(db.accounts.length&&$('statementAccount').value)showStatement($('statementAccount').value);
+}
+function tab(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='statement'&&$('statementAccount').value)showStatement($('statementAccount').value)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('saveAccount').onclick=()=>{let name=$('accName').value.trim(),opening=Number($('opening').value||0);if(!name)return alert('اكتب اسم العميل أو المورد');if(opening<0)return alert('الرصيد الافتتاحي لا يمكن أن يكون سالباً');db.accounts.push({id:crypto.randomUUID(),type:$('accType').value,name,phone:$('accPhone').value.trim(),opening,openingSide:$('openingSide').value});$('accName').value='';$('accPhone').value='';$('opening').value='0';save();tab('accounts')};
+$('saveMove').onclick=()=>{let accountId=$('moveAccount').value,amount=Number($('moveAmount').value);if(!accountId)return alert('أضف حساباً أولاً');if(!(amount>0))return alert('أدخل مبلغاً صحيحاً أكبر من صفر');db.moves.push({id:crypto.randomUUID(),accountId,side:$('moveSide').value,amount,date:$('moveDate').value||new Date().toISOString().slice(0,10),receipt:$('receiptNo').value.trim(),note:$('moveNote').value.trim()});$('moveAmount').value='';$('receiptNo').value='';$('moveNote').value='';save();tab('accounts')};
+$('search').oninput=render;$('statementAccount').onchange=e=>showStatement(e.target.value);
+function openStatement(id){$('statementAccount').value=id;tab('statement');showStatement(id)}
+function quickMove(id){$('moveAccount').value=id;tab('movement')}
+function deleteAccount(id){if(!confirm('سيتم حذف الحساب وكل حركاته. هل أنت متأكد؟'))return;db.accounts=db.accounts.filter(a=>a.id!==id);db.moves=db.moves.filter(m=>m.accountId!==id);save()}
+function showStatement(id){
+ let a=db.accounts.find(x=>x.id===id);if(!a){$('statementBody').innerHTML='<div class="empty">اختر حساباً.</div>';return}
+ let b=balance(a),moves=db.moves.filter(m=>m.accountId===id).sort((x,y)=>x.date.localeCompare(y.date));
+ let run=Number(a.opening)*(a.openingSide==='مدين'?1:-1);
+ let rows=moves.map(m=>{run+=(m.side==='مدين'?1:-1)*Number(m.amount);return `<tr><td>${esc(m.date)}</td><td>${esc(m.note||'—')} ${m.receipt?' · إيصال '+esc(m.receipt):''}</td><td>${m.side==='مدين'?money(m.amount):'—'}</td><td>${m.side==='دائن'?money(m.amount):'—'}</td><td>${money(Math.abs(run))} ${run>=0?'مدين':'دائن'}</td></tr>`}).join('');
+ $('statementBody').innerHTML=`<div class="print-area"><h3>${esc(a.name)} <small>(${esc(a.type)})</small></h3><p class="muted">هاتف: ${esc(a.phone||'—')} · تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</p><div class="stats"><div class="stat"><span class="muted">إجمالي المدين</span><b>${money(b.d)}</b></div><div class="stat"><span class="muted">إجمالي الدائن</span><b>${money(b.c)}</b></div></div><p>الرصيد النهائي: <strong>${money(Math.abs(b.net))} ${b.net>=0?'مدين':'دائن'}</strong></p><table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="5">لا توجد حركات مسجلة</td></tr>'}</tbody></table><p class="muted">حساباتي (أشرف أبوصفية)</p></div>`;
+}
+$('printStatement').onclick=()=>{if(!$('statementAccount').value)return alert('اختر حساباً أولاً');window.print()};
+$('moveDate').value=new Date().toISOString().slice(0,10);
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({...db,exportedAt:new Date().toISOString(),app:'حساباتي - أشرف أبوصفية'},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hesabaty-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.accounts)||!Array.isArray(x.moves))throw Error();if(!confirm('ستُستبدل البيانات الحالية بمحتوى النسخة الاحتياطية. متابعة؟'))return;db={accounts:x.accounts,moves:x.moves};save();alert('تمت استعادة النسخة الاحتياطية')}catch(err){alert('ملف النسخة الاحتياطية غير صالح')}e.target.value=''};
+render();
+</script></body></html>
